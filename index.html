@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>ХакАфиша — хакатоны для студентов ОмГТУ</title>
-  <meta name="description" content="Командные хакатоны и IT-соревнования для студентов из России. Зачёт вуза, награды, сроки по Омску и ссылки на правила.">
+  <meta name="description" content="Командные хакатоны онлайн и очно в Омске. Зачёт вуза, награды, сроки по Омску, ссылки на правила и архив событий.">
   <meta property="og:image" content="https://anatoly-sobolev.github.io/hack-afisha/assets/city.png">
   <link rel="icon" href="assets/mark.svg">
   <link rel="preload" href="assets/manrope-cyr.woff2" as="font" type="font/woff2" crossorigin>
@@ -20,6 +20,7 @@
         <button data-tab="board" aria-current="page"><i data-i="grid"></i>Афиша</button>
         <button data-tab="calendar"><i data-i="calendar"></i>Календарь</button>
         <button data-tab="saved"><i data-i="bookmark"></i>Избранное<span id="count"></span></button>
+        <button data-tab="archive"><i data-i="archive"></i>Архив</button>
       </nav>
       <div class="tools">
         <button id="about"><i data-i="info"></i>О подборке</button>
@@ -34,7 +35,7 @@
       <div class="intro">
         <div class="school"><i data-i="cap"></i>ОмГТУ <b>·</b> ТОП-ИТ</div>
         <h1 id="heading">Афиша хакатонов</h1>
-        <p>Командные соревнования для студентов из России. <br>В приоритете — участие от имени вуза.</p>
+        <p id="subtitle">Соревнования онлайн и очно в Омске. <br>В приоритете — участие от имени вуза.</p>
       </div>
     </section>
     <noscript>Включите JavaScript для просмотра афиши. Список событий доступен в <a href="events.js">файле подборки</a>.</noscript>
@@ -42,15 +43,26 @@
       <div class="filters" role="group" aria-label="Условия участия">
         <button data-filter="all" aria-pressed="true">Все события <span id="total"></span></button>
         <button data-filter="uni" aria-pressed="false"><i data-i="cap"></i>От вуза</button>
-        <button data-filter="world" aria-pressed="false"><i data-i="globe"></i>Международные</button>
+        <button data-filter="omsk" aria-pressed="false"><i data-i="pin"></i>В Омске</button>
         <button data-filter="remote" aria-pressed="false"><i data-i="wifi"></i>Только онлайн</button>
       </div>
       <div class="options">
-        <label id="order"><i data-i="sort"></i><span>По приоритету</span><i data-i="down"></i>
+        <label id="location" class="picker"><i data-i="globe"></i><span>География</span><i data-i="down"></i>
+          <select aria-label="География организаторов">
+            <option value="">География</option>
+            <option value="ru">Россия</option>
+            <option>Москва</option>
+            <option>Санкт-Петербург</option>
+            <option>Омск</option>
+            <option value="world">Международные</option>
+          </select>
+        </label>
+        <label id="order" class="picker"><i data-i="sort"></i><span>По приоритету</span><i data-i="down"></i>
           <select aria-label="Сортировка">
             <option value="rank">По приоритету</option>
             <option value="date">По срокам</option>
             <option value="scale">По масштабу</option>
+            <option value="recent">Сначала новые</option>
           </select>
         </label>
         <button class="round" id="searchBtn" aria-label="Поиск" aria-expanded="false" aria-controls="searchBox"><i data-i="search"></i></button>
