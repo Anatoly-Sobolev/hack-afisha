@@ -186,3 +186,22 @@ dialog::backdrop{background:#0b082388;backdrop-filter:blur(5px)}
   .hero p{font-size:13px}.intro{padding:0 14px}.flags{font-size:12px}
 }
 @media(prefers-reduced-motion:reduce){*,*::after{animation:none!important;transition:none!important}}
+/* Search first, then combined filters; no horizontal chip carousel. */
+.toolbar{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+#searchBox{height:48px;animation:none}
+#searchBox input{font:inherit;color:var(--ink)}
+#searchBox button{display:grid;place-items:center;min-width:36px;min-height:36px}
+#searchBox input::-webkit-search-cancel-button{display:none}
+.toolbar .filters,.toolbar .options{flex-wrap:wrap}
+.toolbar .picker,#order{justify-content:flex-start;min-width:0;width:auto}
+.toolbar #order span,.toolbar #order svg:last-of-type{display:initial}
+.toolbar .picker span{max-width:none}
+.filter-results{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:2px 3px;color:var(--muted);font-size:13px;font-weight:650}
+.filter-results button{color:var(--purple);min-height:32px;text-decoration:underline;text-underline-offset:3px}
+#searchBox [hidden],.toolbar [hidden]{display:none}
+@media(max-width:630px){
+  .toolbar .options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .toolbar .picker,#order,.toolbar .filters button{min-height:44px}
+  .toolbar .picker span{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+  .filter-results{flex-wrap:wrap}
+}

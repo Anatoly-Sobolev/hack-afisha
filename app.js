@@ -26,7 +26,7 @@ const shapes = {
 const icon = name => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${shapes[name]}"/></svg>`;
 $$('[data-i]').forEach(i => i.outerHTML=icon(i.dataset.i));
 const dialog = $('dialog'), list = $('#list'), order = $('#order select'), query = $('#query');
-const region = $('#location select');
+const region = $('#location select'), category = $('#category select'), availability = $('#availability select');
 const labels = {board:'Афиша хакатонов', calendar:'Календарь сроков', saved:'Избранное', archive:'Архив событий'};
 const defaultIntro = $('#subtitle').innerHTML;
 const read = key => { try {return JSON.parse(localStorage.getItem('afisha:'+key))} catch {return null} };
@@ -56,8 +56,24 @@ for(let i=1;i<=16;i++) {
 
 const display = (iso,opts) => new Date(iso.slice(0,10)+'T12:00Z').toLocaleDateString('ru-RU',{timeZone:'UTC',...opts});
 const keyDate = e => e.when || e.month+'-01';
-const limit = e => Date.parse((e.end || e.when?.slice(0,10) || e.month+'-28') +
-  (!e.end && e.when?.includes('T') ? e.when.slice(10) : 'T23:59:59')+'+06:00');
+const cutoff = iso => Date.parse(iso + (iso.includes('T') ? ':59' : 'T23:59:59') + '+06:00');
+const deadlineTime = e => e.when ? cutoff(e.when) : Infinity;
+const limit = e => cutoff(e.end || e.when || e.month+'-28');
+const cutoffPassed = e => deadlineTime(e) < Date.now();
+const canJoin = e => !cutoffPassed(e) && !expired(e) && !e.admissionUnknown && (!e.entryFrom || Date.now() >= Date.parse(e.entryFrom+(e.entryFrom.includes('T')?':00':'T00:00:00')+'+06:00'));
+const isSoon = e => canJoin(e) && deadlineTime(e) - Date.now() <= 7 * 86400000;
+function categories(e) {
+  const keys = new Set();
+  if (/хакатон|марафон разработки/i.test(e.type)) keys.add('hack');
+  if (/геймджем/i.test(e.type)) keys.add('jam');
+  if (/оптимизац|моделирование|алгоритм|машинное обучение|соревнование по ии/i.test(e.type) || e.tags?.includes('algo')) keys.add('algo');
+  if (/кибер|ctf/i.test(e.type)) keys.add('cyber');
+  if (/олимпиада/i.test(e.type)) keys.add('olymp');
+  if (!keys.size) keys.add('project');
+  return keys;
+}
+const matchesAvailability = e => availability.value==='join' ? canJoin(e) : availability.value==='soon' ? isSoon(e) : availability.value==='closed' ? cutoffPassed(e) || expired(e) : true;
+const art = e => 'assets/'+(e.image || e.id)+'.jpg';
 const slot = e => e.when ? display(e.when,{day:'numeric', month:'short'}).replace('.','') + (e.when.includes('T')?', '+e.when.slice(11):'') : display(keyDate(e),{month:'long'});
 const scale = e => [world,national,'Межвузовский','Региональный',community].indexOf(e.level);
 const byDate = (a,b) => keyDate(a).localeCompare(keyDate(b));
@@ -76,14 +92,14 @@ function inRegion(e){
 const affiliation = e => e.proof || 'Официальное представительство вуза не подтверждено. До подачи заявки уточните у организаторов, можно ли указать ОмГТУ в результатах или дипломе.';
 const mark = e => `<button class="save round" data-save="${e.id}" aria-pressed="${saved.has(e.id)}" aria-label="В избранное — ${e.title}">${icon('bookmark')}</button>`;
 const flags = e => `<div class="flags"><span>${icon('globe')}${e.level}</span><span class="${remote(e)?'online':'hybrid'}">${icon(remote(e)?'wifi':'pin')}${format(e)}</span></div>`;
-const expired = e => limit(e)<=Date.now();
+const expired = e => limit(e)<Date.now();
 const eventDates = e => expired(e) && !/20\d\d/.test(e.dates) ? e.dates+' '+keyDate(e).slice(0,4) : e.dates;
 const context = e => `<div class="context">${e.place?icon('pin')+e.place+' · ':''}${e.type}</div>`;
-const deadline = e => expired(e)?'В архиве':!eligible(e)?'Потребуется поездка':e.action+(e.when?' '+slot(e):'');
+const deadline = e => expired(e)?'В архиве':!eligible(e)?'Потребуется поездка':cutoffPassed(e)?(/заявк|регистрац/i.test(e.action)?'Приём заявок завершён':'Контрольная дата прошла'):e.action+(e.when?' '+slot(e):'');
 function card(e) {
   return `<article class="card">
     <div class="photo">
-      <img src="assets/${e.id}.jpg" alt="" loading="lazy">
+      <img src="${art(e)}" alt="" loading="lazy">
       <span class="date">${icon('calendar')}${eventDates(e)}</span>
       ${mark(e)}
       ${e.uni?`<span class="priority">${icon('cap')}${e.uni}</span>`:''}
@@ -110,7 +126,7 @@ function calendar(arr){
     const m=display(keyDate(e),{month:'long',year:'numeric'});
     if(m!==month){month=m;html+='<h2 class="month">'+m+'</h2>'}
     html+=`<article class="row"><div><strong>${slot(e)}</strong><small>${e.action}</small></div>
-      <img src="assets/${e.id}.jpg" alt="">
+      <img src="${art(e)}" alt="">
       <div><button data-open="${e.id}">${e.title}</button><small>${[e.uni||e.type,e.place,format(e)].filter(Boolean).join(' · ')}</small></div>
       ${mark(e)}${icon('arrow')}</article>`;
   }
@@ -119,6 +135,7 @@ function calendar(arr){
 function visible(e){
   if(tab==='archive')return expired(e);
   if(tab==='saved')return saved.has(e.id);
+  if(tab==='calendar')return eligible(e) && !expired(e) && !cutoffPassed(e);
   return eligible(e) && !expired(e);
 }
 function sections(items){
@@ -131,26 +148,31 @@ let nextUpdate;
 function render(){
   const base=events.filter(visible);
   clearTimeout(nextUpdate);
-  const next = Math.min(...events.filter(e=>!expired(e)).map(limit));
+  const next = Math.min(...events.flatMap(e=>[limit(e),deadlineTime(e),deadlineTime(e)-7*86400000]).filter(d=>d>=Date.now()));
   if(Number.isFinite(next))nextUpdate=setTimeout(render,Math.max(1,Math.min(next-Date.now()+1,2147483647)));
-  if(dialog.open && $('#ics') && expired(events.find(e=>e.id===dialog.dataset.event)))$('#ics').remove();
-  const terms=query.value.trim().toLowerCase().split(/\s+/);
-  const items=base.filter(e=>inRegion(e) && (!filters.has('uni')||e.uni) && (!filters.has('omsk')||inOmsk(e)) &&
+  if(dialog.open && $('#ics') && [events.find(e=>e.id===dialog.dataset.event)].some(e=>e&&(expired(e)||cutoffPassed(e))))$('#ics').remove();
+  const terms=normalize(query.value).trim().split(/\s+/).filter(Boolean);
+  const items=base.filter(e=>inRegion(e) && (!category.value||categories(e).has(category.value)) && matchesAvailability(e) && (!filters.has('uni')||e.uni) && (!filters.has('omsk')||inOmsk(e)) &&
     (!filters.has('remote')||remote(e)) && terms.every(term=>{
-      const text=[e.title,e.desc,e.type,e.level,e.place,e.city,e.uni,format(e),e.award,eventDates(e),keyDate(e).slice(0,4)].join(' ').toLowerCase();
+      const text=normalize([e.title,e.desc,e.type,e.level,e.place,e.city,e.uni,format(e),e.award,e.proof,e.keywords,eventDates(e),keyDate(e).slice(0,4)].join(' '));
       return term==='ии'||term==='ai' ? /(^|[^а-яёa-z])(ии|ai)(?![а-яёa-z])/.test(text) : text.includes(term);
     }));
   items.sort({rank:byRank,date:byDate,scale:byScale,recent:(a,b)=>-byDate(a,b)}[order.value]);
   $('#count').textContent=saved.size||'';
   $('#total').textContent=base.length;
-  $('#status').textContent='Найдено событий — '+items.length;
+  $('#status').textContent=items.length===base.length ? 'Событий: '+base.length : 'Показано '+items.length+' из '+base.length;
+  $('#resetFilters').hidden=!hasFilters();
+  $('#clearQuery').hidden=!query.value;
   $('#heading').textContent=labels[tab];
-  $('#subtitle').innerHTML=tab==='archive'?'События с завершённым приёмом заявок. <br>Кейсы, правила и результаты прошлых сезонов.':defaultIntro;
-  $('#location span').textContent=region.selectedOptions[0].textContent;
-  $('#location').classList.toggle('selected',!!region.value);
+  $('#subtitle').innerHTML=tab==='archive'?'Прошедшие события и закрытые наборы без подтверждённой даты окончания. <br>Правила, кейсы и результаты прошлых сезонов.':defaultIntro;
+  [region,category,availability].forEach(select=>{
+    select.parentElement.querySelector('span').textContent=select.selectedOptions[0].textContent;
+    select.parentElement.classList.toggle('selected',!!select.value);
+  });
+  $('#availability').hidden=tab==='archive'||tab==='calendar';
   $('#order').hidden=tab==='calendar';
   $('#order span').textContent=order.selectedOptions[0].textContent;
-  $$('.filters button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.filter==='all'?!filters.size&&!region.value&&!query.value:filters.has(b.dataset.filter))));
+  $$('.filters button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.filter==='all'?!hasFilters():filters.has(b.dataset.filter))));
   $$('nav button').forEach(b=>b.dataset.tab===tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
   const empty=tab==='saved'&&!base.length;
   if (!items.length){
@@ -161,35 +183,36 @@ function render(){
     list.innerHTML=tab==='board' && order.value==='rank' ? sections(items) : grid(items);
   }
 }
-function search(open) {
-  $('#searchBox').hidden=!open;
-  $('#searchBtn').setAttribute('aria-expanded',String(open));
-  if(open)query.focus();
-  else {query.value='';render()}
+const normalize = value => value.toLowerCase().replaceAll('ё','е');
+const hasFilters = () => filters.size || region.value || category.value || availability.value || query.value.trim();
+function clearFilters() {
+  filters.clear(); region.value=''; category.value=''; availability.value=''; query.value='';
 }
 function updateLink(){
   const hash=tab==='board'?(filters.has('omsk')?'omsk':''):tab;
   history.replaceState(null,'',location.pathname+location.search+(hash?'#'+hash:''));
 }
 function changeTab(name,local=false){
-  tab=name; filters.clear(); if(local)filters.add('omsk');
-  region.value=''; order.value=tab==='archive'?'recent':'rank'; search(false);
+  tab=name;
+  if(local)filters.add('omsk');
+  if(tab==='archive'||tab==='calendar')availability.value='';
+  order.value=tab==='archive'?'recent':'rank'; render();
   updateLink();
 }
 $$('nav button').forEach(b=>b.onclick=()=>changeTab(b.dataset.tab));
 $$('[data-filter]').forEach(b=>b.onclick=()=>{
   const f=b.dataset.filter;
-  if(f==='all'){filters.clear();region.value='';query.value=''}
+  if(f==='all')clearFilters();
   else if(filters.has(f))filters.delete(f);
-  else {filters.add(f);if(f==='omsk')region.value=''}
+  else filters.add(f);
   render();updateLink();
 });
 order.onchange=render;
-region.onchange=()=>{filters.delete('omsk');render();updateLink()};
-$('#searchBtn').onclick=()=>search($('#searchBox').hidden);
-$('#searchBox button').onclick=()=>search(false);
+region.onchange=category.onchange=availability.onchange=render;
+$('#resetFilters').onclick=()=>{clearFilters();render();updateLink()};
+$('#clearQuery').onclick=()=>{query.value='';render();query.focus()};
 query.oninput=render;
-query.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();search(false);$('#searchBtn').focus()}};
+query.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();query.value='';render()}};
 function downloadDate(e) {
   const clean = d=>d.toISOString().replace(/[-:]/g,'').split('.')[0]+'Z';
   const date = e.when.includes('T')?'DTSTART:'+clean(new Date(e.when+':00+06:00')):'DTSTART;VALUE=DATE:'+e.when.replaceAll('-','');
@@ -207,9 +230,9 @@ function modal(html){
 }
 function detail(e){
   dialog.dataset.event=e.id;
-  modal(`<img class="banner" src="assets/${e.id}.jpg" alt="">
+  modal(`<img class="banner" src="${art(e)}" alt="">
     <div class="detail">${flags(e)}<h2 id="modalName">${e.title}</h2>
-      ${expired(e)?'<p class="archived">В архиве · приём заявок завершён</p>':''}
+      ${expired(e)?'<p class="archived">В архиве</p>':cutoffPassed(e)?'<p class="archived">'+deadline(e)+'</p>':''}
       <div class="summary"><span>${icon('calendar')}${eventDates(e)}</span><span>${icon('users')}${e.team}</span><span>${e.type}</span></div>
       ${e.place?`<p>Организаторы · ${e.place}</p>`:''}
       <p>${e.desc}</p>
@@ -219,7 +242,7 @@ function detail(e){
       <h3>${icon('trophy')}Награды</h3><p>${e.prize}</p>
       <h3>${icon('clock')}Сроки по Омску (UTC+6)</h3><p>${e.schedule}</p>
       <div class="links">${e.links.map(([text,url],i)=>`<a href="${url}" target="_blank" rel="noopener noreferrer" class="${i===0?'primary':''}">${text} ${icon('external')}</a>`).join('')}</div>
-      ${e.when&&eligible(e)&&!expired(e)?`<button id="ics">${icon('calendar')}В календарь · ${e.action} ${slot(e)}</button>`:''}
+      ${e.when&&eligible(e)&&!expired(e)&&!cutoffPassed(e)?`<button id="ics">${icon('calendar')}В календарь · ${e.action} ${slot(e)}</button>`:''}
     </div>`);
   if($('#ics'))$('#ics').onclick=()=>downloadDate(e);
 }
@@ -232,9 +255,9 @@ $('#about').onclick=()=>modal(`<div class="detail about">
   <p>Фильтр «От вуза» показывает, где можно выступить от организации, подать команду одного вуза или попасть в рейтинг университетов. В карточке указано, что именно подтверждают правила. Признание результата на факультете стоит согласовать заранее.</p>
   <h3>${icon('sort')}Как устроен порядок</h3>
   <p>Сначала идут командные события, которые можно пройти полностью онлайн. Затем — очные соревнования в Омске и задания для практики. В каждой группе приоритет получают команды вузов, затем учитываются масштаб и ближайший срок.</p>
-  <p>«География» показывает, где работают организаторы. Фильтр «В Омске» находит площадки в городе. Совместите его с «Только онлайн», чтобы найти омские события с удалённым участием.</p>
+  <p>«География» показывает, где работают организаторы. Фильтр «В Омске» находит площадки в городе. Совместите его с «Можно онлайн», чтобы найти омские события с удалённым участием.</p>
   <h3>${icon('archive')}Что попадает в архив</h3>
-  <p>После окончания регистрации событие переходит в архив. Если срок регистрации не опубликован, используем указанную на карточке дату старта или сдачи работы. В архиве сохранены и прошлые сезоны с выездными финалами.</p>
+  <p>При известной дате окончания событие остаётся в афише до неё, даже если набор уже закрыт. Иначе карточка уходит в архив после последней подтверждённой контрольной даты. В архиве сохранены и прошлые сезоны с выездными финалами.</p>
   <h3>${icon('clock')}Проверено ${stamp}</h3>
   <p>Даты указаны по Омску (UTC+6). Новые события добавляются вручную. Архив обновляется автоматически. Закладки сохраняются после окончания приёма заявок. Ссылки на организаторов есть у каждого события.</p>
   <p>Избранное хранится в этом браузере. Тематические снимки с Unsplash служат иллюстрациями. Проект студенческий, с университетом не аффилирован.</p>
@@ -245,7 +268,7 @@ dialog.onclick=e=>{if(e.target===dialog)dialog.close()};
 list.onclick=event=>{
   const b=event.target.closest('button');
   if(!b)return;
-  if(b.hasAttribute('data-reset')){changeTab(tab==='saved'&&!saved.size?'board':tab);return}
+  if(b.hasAttribute('data-reset')){clearFilters();changeTab(tab==='saved'&&!saved.size?'board':tab);return}
   if(b.dataset.open){detail(events.find(e=>e.id===b.dataset.open));return}
   const id=b.dataset.save;
   if(!id)return;
@@ -259,6 +282,7 @@ list.onclick=event=>{
 function openSection(){
   const hash=location.hash.slice(1);
   if(dialog.open)dialog.close();
+  if(hash!=='omsk')filters.delete('omsk');
   changeTab(Object.hasOwn(labels,hash)?hash:'board',hash==='omsk');
 }
 openSection();

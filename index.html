@@ -40,13 +40,27 @@
     </section>
     <noscript>Включите JavaScript для просмотра афиши. Список событий доступен в <a href="events.js">файле подборки</a>.</noscript>
     <div class="toolbar">
+      <div id="searchBox"><i data-i="search"></i><input id="query" type="search" aria-label="Поиск по событиям" placeholder="Найти хакатон, геймджем или тему"><button id="clearQuery" aria-label="Очистить поиск" hidden><i data-i="close"></i></button></div>
       <div class="filters" role="group" aria-label="Условия участия">
         <button data-filter="all" aria-pressed="true">Все события <span id="total"></span></button>
         <button data-filter="uni" aria-pressed="false"><i data-i="cap"></i>От вуза</button>
         <button data-filter="omsk" aria-pressed="false"><i data-i="pin"></i>В Омске</button>
-        <button data-filter="remote" aria-pressed="false"><i data-i="wifi"></i>Только онлайн</button>
+        <button data-filter="remote" aria-pressed="false"><i data-i="wifi"></i>Можно онлайн</button>
       </div>
       <div class="options">
+        <label id="category" class="picker"><i data-i="grid"></i><span>Все типы</span><i data-i="down"></i>
+          <select aria-label="Тип события">
+            <option value="">Все типы</option><option value="hack">Хакатоны</option><option value="jam">Геймджемы</option>
+            <option value="algo">Алгоритмы и ИИ</option><option value="cyber">Кибербезопасность</option>
+            <option value="olymp">Олимпиады</option><option value="project">Прочие конкурсы</option>
+          </select>
+        </label>
+        <label id="availability" class="picker"><i data-i="clock"></i><span>Любой статус</span><i data-i="down"></i>
+          <select aria-label="Статус участия">
+            <option value="">Любой статус</option><option value="join">Можно присоединиться</option>
+            <option value="soon">Срок в ближайшие 7 дней</option><option value="closed">Набор завершён</option>
+          </select>
+        </label>
         <label id="location" class="picker"><i data-i="globe"></i><span>География</span><i data-i="down"></i>
           <select aria-label="География организаторов">
             <option value="">География</option>
@@ -65,11 +79,9 @@
             <option value="recent">Сначала новые</option>
           </select>
         </label>
-        <button class="round" id="searchBtn" aria-label="Поиск" aria-expanded="false" aria-controls="searchBox"><i data-i="search"></i></button>
       </div>
-      <div id="searchBox" hidden><i data-i="search"></i><input id="query" type="search" aria-label="Поиск по событиям" placeholder="Название, тема или формат"><button aria-label="Закрыть поиск"><i data-i="close"></i></button></div>
+      <div class="filter-results"><span id="status" role="status"></span><button id="resetFilters" hidden>Сбросить фильтры</button></div>
     </div>
-    <div id="status" role="status" class="sr"></div>
     <div id="list"></div>
     <footer><span id="stamp"></span><a href="https://github.com/Anatoly-Sobolev/hack-afisha" target="_blank" rel="noopener">Проект на GitHub <i data-i="external"></i></a></footer>
   </main>
