@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ХакАфиша — хакатоны для студентов ОмГТУ</title>
+  <meta name="description" content="Командные хакатоны и IT-соревнования для студентов из России. Зачёт вуза, награды, сроки по Омску и ссылки на правила.">
+  <meta property="og:image" content="https://anatoly-sobolev.github.io/hack-afisha/assets/city.png">
+  <link rel="icon" href="assets/mark.svg">
+  <link rel="preload" href="assets/manrope-cyr.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="events.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header>
+    <div class="wrap head">
+      <a class="brand" href="./"><img src="assets/mark.svg" width="38" height="38" alt="">ХакАфиша</a>
+      <nav aria-label="Разделы">
+        <button data-tab="board" aria-current="page"><i data-i="grid"></i>Афиша</button>
+        <button data-tab="calendar"><i data-i="calendar"></i>Календарь</button>
+        <button data-tab="saved"><i data-i="bookmark"></i>Избранное<span id="count"></span></button>
+      </nav>
+      <div class="tools">
+        <button id="about"><i data-i="info"></i>О подборке</button>
+        <button class="round" id="theme" aria-label="Тёмная тема" aria-pressed="false"></button>
+      </div>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="hero" aria-labelledby="heading">
+      <img class="scene" src="assets/city.png" alt="" fetchpriority="high">
+      <div class="stars" aria-hidden="true"></div>
+      <div class="intro">
+        <div class="school"><i data-i="cap"></i>ОмГТУ <b>·</b> ТОП-ИТ</div>
+        <h1 id="heading">Афиша хакатонов</h1>
+        <p>Командные соревнования для студентов из России. <br>В приоритете — участие от имени вуза.</p>
+      </div>
+    </section>
+    <noscript>Включите JavaScript для просмотра афиши. Список событий доступен в <a href="events.js">файле подборки</a>.</noscript>
+    <div class="toolbar">
+      <div class="filters" role="group" aria-label="Условия участия">
+        <button data-filter="all" aria-pressed="true">Все события <span id="total"></span></button>
+        <button data-filter="uni" aria-pressed="false"><i data-i="cap"></i>От вуза</button>
+        <button data-filter="world" aria-pressed="false"><i data-i="globe"></i>Международные</button>
+        <button data-filter="remote" aria-pressed="false"><i data-i="wifi"></i>Только онлайн</button>
+      </div>
+      <div class="options">
+        <label id="order"><i data-i="sort"></i><span>По приоритету</span><i data-i="down"></i>
+          <select aria-label="Сортировка">
+            <option value="rank">По приоритету</option>
+            <option value="date">По срокам</option>
+            <option value="scale">По масштабу</option>
+          </select>
+        </label>
+        <button class="round" id="searchBtn" aria-label="Поиск" aria-expanded="false" aria-controls="searchBox"><i data-i="search"></i></button>
+      </div>
+      <div id="searchBox" hidden><i data-i="search"></i><input id="query" type="search" aria-label="Поиск по событиям" placeholder="Название, тема или формат"><button aria-label="Закрыть поиск"><i data-i="close"></i></button></div>
+    </div>
+    <div id="status" role="status" class="sr"></div>
+    <div id="list"></div>
+    <footer><span id="stamp"></span><a href="https://github.com/Anatoly-Sobolev/hack-afisha" target="_blank" rel="noopener">Проект на GitHub <i data-i="external"></i></a></footer>
+  </main>
+  <dialog aria-labelledby="modalName">
+    <button class="round close" aria-label="Закрыть"><i data-i="close"></i></button>
+    <div id="details"></div>
+  </dialog>
+  <div id="notice" role="status"></div>
+</body>
+</html>
